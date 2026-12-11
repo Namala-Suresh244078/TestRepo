@@ -1,14 +1,57 @@
-Dear All,
+I need to investigate the existing codebase before implementing a new file-processing workflow.
 
-I would like to inform you that my last working day with Mphasis will be December 4, 2026.
+**Context:**
 
-Vivek will be taking over my role as Technical Manager for the overall SAC project group and will be the primary point of contact for the offshore team. He will oversee team coordination, resource sourcing, issue resolution, and delivery tracking, with overall ownership of offshore operations.
+We have a Spring Boot microservices application called Money Movement.
 
-I will continue to be available and support the team through December 4 to ensure a smooth transition.
+A new requirement involves:
+1. An upstream service uploads a file to an AWS S3 bucket.
+2. Money Movement receives an SNS notification when the file arrives.
+3. Money Movement downloads the corresponding file from S3.
+4. The application validates the file structure and contents.
+5. If valid, it publishes an Account-to-Account (A2A) request through SNS.
+6. If invalid, it invokes another microservice API to create a work item.
 
-I sincerely thank each of you for your support, guidance, and collaboration throughout my time on the project. It has been a pleasure working with you, and I truly appreciate the opportunity.
+**Current task – CODEBASE INVESTIGATION ONLY**
 
-I wish you and the team continued success.
+Before proposing any implementation, investigate whether similar functionality already exists in this repository.
 
-Best regards,
-Namala Suresh
+Please search specifically for:
+
+1. SNS message consumers/listeners and event handlers.
+2. Existing SNS notification processing patterns.
+3. S3 integration code used to download or read files.
+4. Existing file-processing and file-validation implementations.
+5. Existing patterns for publishing SNS messages.
+6. Existing REST client integrations for invoking downstream microservices and creating work items.
+7. Existing exception handling, retry, logging and failure-management patterns associated with these workflows.
+
+**Important instructions:**
+- Start with targeted searches rather than scanning the entire repository.
+- Follow the execution flow from the SNS entry point to the actual business processing.
+- Identify reusable existing implementations rather than suggesting new ones.
+- Do not modify any files.
+- Do not generate code.
+- Do not propose an architecture yet.
+- Avoid analyzing unrelated modules or classes.
+
+**Expected output:**
+
+Provide a concise investigation report with:
+
+| Area | Existing implementation | Class/File path | Reusable functionality |
+| SNS consumer | | | |
+| S3 file download | | | |
+| File validation | | | |
+| SNS publisher | | | |
+| Downstream REST API | | | |
+| Retry/error handling | | | |
+
+Additionally:
+- Identify the closest existing end-to-end workflow, if one exists.
+- Explain its execution sequence in 5–10 steps.
+- Highlight functionality that can be reused directly.
+- Identify gaps where new functionality will be required.
+- If something does not exist, explicitly state that it was not found. Do not assume.
+
+Keep the investigation focused and avoid unnecessary explanations.
