@@ -1,57 +1,244 @@
-I need to investigate the existing codebase before implementing a new file-processing workflow.
+Continuing from our previous Money Movement codebase investigation, I have downloaded the internal shared State Machine framework source code to my local workspace.
 
-**Context:**
+**Shared library source path:**
+`<INSERT_LOCAL_LIBRARY_PATH>`
 
-We have a Spring Boot microservices application called Money Movement.
+From our earlier investigation, Money Movement uses:
 
-A new requirement involves:
-1. An upstream service uploads a file to an AWS S3 bucket.
-2. Money Movement receives an SNS notification when the file arrives.
-3. Money Movement downloads the corresponding file from S3.
-4. The application validates the file structure and contents.
-5. If valid, it publishes an Account-to-Account (A2A) request through SNS.
-6. If invalid, it invokes another microservice API to create a work item.
+`com.fmr.fdas.shared.processing.v3.StateMachineEngine`
 
-**Current task – CODEBASE INVESTIGATION ONLY**
+from the `fdas-shared-processing` dependency.
 
-Before proposing any implementation, investigate whether similar functionality already exists in this repository.
+## Objective
 
-Please search specifically for:
+Before proceeding with our new requirement's technical design, I want to thoroughly understand what this internal State Machine framework is, how it works internally, and how it is used within our existing Money Movement application.
 
-1. SNS message consumers/listeners and event handlers.
-2. Existing SNS notification processing patterns.
-3. S3 integration code used to download or read files.
-4. Existing file-processing and file-validation implementations.
-5. Existing patterns for publishing SNS messages.
-6. Existing REST client integrations for invoking downstream microservices and creating work items.
-7. Existing exception handling, retry, logging and failure-management patterns associated with these workflows.
+Treat this as a technical learning and knowledge-transfer exercise. Act as a Senior Java Architect explaining the framework to an experienced Java and Spring Boot developer who is new to state machine-based orchestration.
 
-**Important instructions:**
-- Start with targeted searches rather than scanning the entire repository.
-- Follow the execution flow from the SNS entry point to the actual business processing.
-- Identify reusable existing implementations rather than suggesting new ones.
-- Do not modify any files.
-- Do not generate code.
-- Do not propose an architecture yet.
-- Avoid analyzing unrelated modules or classes.
+## 1. State Machine fundamentals
 
-**Expected output:**
+First, explain in simple terms:
 
-Provide a concise investigation report with:
+- What is a State Machine?
+- What problem does it solve?
+- Why do we need a State Machine when we already have Spring Boot services?
+- What are states, transitions, events, process data and execution context?
+- How is a State Machine different from normal sequential service execution?
+- What is the difference between a State Machine, workflow orchestrator and Saga pattern?
+- When should we use a State Machine, and when is it unnecessary?
 
-| Area | Existing implementation | Class/File path | Reusable functionality |
-| SNS consumer | | | |
-| S3 file download | | | |
-| File validation | | | |
-| SNS publisher | | | |
-| Downstream REST API | | | |
-| Retry/error handling | | | |
+Use a simple business example to explain these concepts before introducing our internal framework.
 
-Additionally:
-- Identify the closest existing end-to-end workflow, if one exists.
-- Explain its execution sequence in 5–10 steps.
-- Highlight functionality that can be reused directly.
-- Identify gaps where new functionality will be required.
-- If something does not exist, explicitly state that it was not found. Do not assume.
+## 2. Understand our internal framework
 
-Keep the investigation focused and avoid unnecessary explanations.
+Read the shared library source code from the provided local path.
+
+Verify the library version against the dependency used by Money Movement and focus on the v3 implementation.
+
+Explain:
+
+- Whether this is a custom-built framework or built on top of Spring StateMachine or another framework.
+- The overall architecture of the framework.
+- Its core design principles.
+- The responsibilities of the major classes and interfaces.
+- How the framework integrates with Spring Boot, PostgreSQL and messaging infrastructure.
+
+Identify the actual framework components, including:
+
+- StateMachineEngine
+- StateMachine
+- State
+- StateMachineData
+- Data Adapter
+- Configuration Adapter
+- Execution Context
+- State Transitions
+- Operations
+- Execution, Active State and Event DAOs
+- Retry and exception-handling components
+
+Verify the actual class and interface names from the source code.
+
+For each component, explain what it does, why it is needed, and how it interacts with other components.
+
+Provide a simple component relationship diagram.
+
+## 3. Understand the complete execution lifecycle
+
+Trace the actual framework implementation starting from:
+
+`stateMachineEngine.start(...)`
+
+Explain step by step:
+
+1. What happens when a State Machine is started?
+2. How is a new execution identified?
+3. How is the initial state determined?
+4. How is process data initialized and loaded?
+5. How does the engine invoke a state's execute() method?
+6. How does transition() determine the next state?
+7. When and how is process data persisted?
+8. How is the next state triggered?
+9. Are states executed synchronously or asynchronously?
+10. Does the framework use messaging to trigger subsequent states?
+11. How does stateMachineEngine.execute(...) continue an existing execution?
+12. How does the framework determine that a process is completed or failed?
+
+Provide a sequence diagram showing the actual execution flow based on the source code.
+
+Use relevant code snippets and explain them in simple terms.
+
+## 4. Understand persistence and transaction management
+
+Explain:
+
+- What information the framework stores in the database.
+- Which database tables are used and their purpose.
+- How the current state of a process is tracked.
+- The difference between execution data, active-state data, event data and business process data.
+- How the Data Adapter works.
+- When database transactions begin and commit.
+- Whether state execution and state transitions happen within the same transaction.
+- How the framework identifies an existing execution and resumes it.
+
+Where possible, illustrate how database records change as a simple workflow moves from one state to another.
+
+## 5. Understand retry, failure and recovery mechanisms
+
+Explain how the actual framework handles:
+
+- RetryableException.
+- Non-retryable exceptions.
+- Unexpected runtime exceptions.
+- Retry scheduling and backoff.
+- Retry exhaustion.
+- Failed states.
+- Application restarts and EKS pod failures.
+- Manual restart or resumption of failed processes.
+- Duplicate messages and duplicate state execution.
+- Concurrent execution across multiple application instances.
+
+Use simple examples to explain what happens when:
+
+- A state fails before completing its operation.
+- An external API call succeeds, but the application crashes before persisting the state.
+- A process is waiting for an external response when the application restarts.
+- The same execution message is received multiple times.
+
+Clearly distinguish what the framework handles automatically from what application developers must handle.
+
+Do not assume exactly-once execution or automatic recovery unless verified from the source code.
+
+## 6. Understand advanced State Machine capabilities
+
+Identify whether and how the framework supports:
+
+- Sequential state execution.
+- Conditional transitions.
+- Multiple outgoing transitions.
+- Parallel state execution.
+- Waiting for external events.
+- Resuming execution through SNS/SQS messages.
+- Manual intervention and resumption.
+- Cancellation.
+- Compensation or rollback.
+- Parent-child State Machines.
+
+Explain only the capabilities actually supported by the framework, with source-code evidence.
+
+## 7. Understand how Money Movement uses the framework
+
+Use the existing Rewards Allocation file-processing workflow as a practical reference implementation.
+
+Trace the following components identified during our previous investigation:
+
+- RewardsAllocationJob
+- RewardsAllocationProcessingService
+- RewardsFileAllocationStateMachine
+- RewardsFileProcessData
+- RewardsFileDataAdapter
+- PreCheckState
+- LocateFileState
+- DownloadAndParseState
+- ProcessRowsState
+- ArchiveFileState
+- CompletedState
+- FailedState
+- StateMachineRouter
+- StateMachineType
+- StateMachineConfig
+
+Verify the actual class names and locations.
+
+Explain:
+
+- How the application defines and configures a State Machine.
+- How individual state classes are implemented.
+- How business logic is executed within each state.
+- How transitions are defined.
+- How process data is shared and persisted.
+- How the application starts the State Machine.
+- How the application integrates with the framework's messaging, persistence and retry mechanisms.
+- How the workflow completes or fails.
+
+Provide a state transition diagram and explain the complete workflow using this real implementation.
+
+Additionally, explain one existing Money Movement workflow that waits for an external event and resumes execution, so I can understand asynchronous processing.
+
+## 8. Developer perspective
+
+Based on the existing implementation, explain:
+
+- What a developer needs to understand before creating a State Machine.
+- Which classes and interfaces a developer typically implements.
+- Which components are provided by the framework.
+- Which components are application-specific.
+- What configuration and registration are required.
+- Common mistakes developers should avoid.
+- Existing unit and integration testing patterns.
+
+Use existing implementations for illustration. Do not create any new implementation.
+
+## Expected output
+
+Generate a consolidated learning document named:
+
+`StateMachine_Framework_Understanding.md`
+
+Structure the document in a progressive learning order:
+
+1. State Machine fundamentals.
+2. Internal framework architecture.
+3. Core components and responsibilities.
+4. Execution lifecycle.
+5. Persistence and transaction management.
+6. Messaging and asynchronous execution.
+7. Retry, failure and recovery.
+8. Advanced framework capabilities.
+9. Existing Money Movement reference implementation.
+10. Developer guide.
+11. Framework guarantees and limitations.
+12. Key takeaways.
+13. Source-code references.
+
+Include Mermaid diagrams, relevant code snippets, simple examples and actual source-code references.
+
+## Important instructions
+
+- Reuse the context and findings from our previous Money Movement investigation.
+- Perform targeted source-code investigation to minimize unnecessary token and credit consumption.
+- Focus on the v3 framework version consumed by Money Movement.
+- Explain concepts in simple language first, followed by technical implementation details.
+- Base framework-specific explanations on actual source code rather than generic State Machine knowledge.
+- Provide class names, method names, file paths and relevant line numbers.
+- Clearly distinguish verified findings, assumptions and unverified behaviour.
+- If the provided library path is inaccessible, stop and inform me.
+- Do not modify existing source code.
+- Do not build or deploy the application.
+- Do not propose a design for our new ETP redemption requirement.
+- Do not generate user stories, implementation plans or estimates.
+- Do not introduce any new framework or architectural recommendations.
+
+Our sole objective at this stage is to understand the existing State Machine framework thoroughly.
+
+Generate the consolidated learning document in one pass and provide a concise summary and document location in the chat.
