@@ -1,244 +1,593 @@
-Continuing from our previous Money Movement codebase investigation, I have downloaded the internal shared State Machine framework source code to my local workspace.
+# Role
 
-**Shared library source path:**
-`<INSERT_LOCAL_LIBRARY_PATH>`
+Act as a Principal Java Architect, Senior Spring Boot Developer, Framework Specialist and Technical Trainer.
 
-From our earlier investigation, Money Movement uses:
+# Objective
 
-`com.fmr.fdas.shared.processing.v3.StateMachineEngine`
+Generate a comprehensive, source-code-backed **State Machine Framework Developer Handbook** based on the actual internal State Machine framework and its consumption within the Money Movement application.
 
-from the `fdas-shared-processing` dependency.
+The primary objective is to enable an application developer who has no prior knowledge of this framework to understand, configure, implement, test, troubleshoot and maintain a new business workflow independently.
 
-## Objective
+The documentation will also be used for a technical knowledge-sharing and demonstration session.
 
-Before proceeding with our new requirement's technical design, I want to thoroughly understand what this internal State Machine framework is, how it works internally, and how it is used within our existing Money Movement application.
+Do not make this documentation specific only to ETP Redemption. Use ETP Redemption as a practical example after explaining the framework generically.
 
-Treat this as a technical learning and knowledge-transfer exercise. Act as a Senior Java Architect explaining the framework to an experienced Java and Spring Boot developer who is new to state machine-based orchestration.
+# Investigation Guidelines
 
-## 1. State Machine fundamentals
+- Investigate both the Money Movement application and the matching version of the shared State Machine framework source code.
+- Reuse findings from previous investigations wherever applicable.
+- Verify the actual framework dependency and version.
+- This is the internal State Machine framework, not Spring StateMachine. Do not assume Spring StateMachine APIs or capabilities.
+- Use actual source code, configuration files, database migrations, DAO implementations and existing workflows as evidence.
+- Do not invent classes, methods, properties, database tables, message structures or framework capabilities.
+- Wherever possible, provide class names, method signatures, file paths and source line references.
+- Clearly distinguish confirmed behaviour, architectural recommendations and unverified behaviour.
+- Do not modify production source code, implement ETP Redemption, generate user stories or create pull requests.
+- Use synthetic business identifiers and avoid exposing credentials, sensitive account data or confidential payloads.
 
-First, explain in simple terms:
+# Part 1 — Introduction and Fundamentals
 
-- What is a State Machine?
-- What problem does it solve?
-- Why do we need a State Machine when we already have Spring Boot services?
-- What are states, transitions, events, process data and execution context?
-- How is a State Machine different from normal sequential service execution?
-- What is the difference between a State Machine, workflow orchestrator and Saga pattern?
-- When should we use a State Machine, and when is it unnecessary?
+Explain the State Machine framework from both a non-technical and developer perspective.
 
-Use a simple business example to explain these concepts before introducing our internal framework.
+Cover:
 
-## 2. Understand our internal framework
+1. What is a state machine?
+2. Why do we need a state machine?
+3. What business problems does it solve?
+4. How is it different from conventional sequential Java service calls?
+5. When should a state machine be used?
+6. When should a state machine not be used?
+7. What are the advantages and limitations?
+8. What is the difference between a state machine engine, machine definition and machine execution?
+9. What is the difference between a state, action, transition, event, guard and process data?
+10. What is the relationship between Spring Boot and the internal State Machine framework?
 
-Read the shared library source code from the provided local path.
+Use a simple real-world analogy, such as order processing or approval processing, before introducing technical details.
 
-Verify the library version against the dependency used by Money Movement and focus on the v3 implementation.
+# Part 2 — Multiple State Machines and Framework Reusability
 
-Explain:
+This is a critical section.
 
-- Whether this is a custom-built framework or built on top of Spring StateMachine or another framework.
-- The overall architecture of the framework.
-- Its core design principles.
-- The responsibilities of the major classes and interfaces.
-- How the framework integrates with Spring Boot, PostgreSQL and messaging infrastructure.
+Money Movement already contains workflows implemented using the State Machine framework. We are planning to introduce an additional ETP Redemption workflow.
 
-Identify the actual framework components, including:
+Investigate and explain:
+
+1. Can a single application use multiple state machines?
+2. Can multiple machine definitions share a single engine?
+3. How are machine definitions registered and uniquely identified?
+4. How does the engine identify which workflow to execute?
+5. How does it distinguish multiple executions of the same workflow?
+6. Can multiple workflows execute concurrently?
+7. Is there any configured or architectural limitation on the number of machines or executions?
+8. How does the framework isolate workflow-specific configuration and process data?
+9. How does Spring manage the lifecycle of the engine and state beans?
+10. Does introducing a new workflow impact existing workflows?
+11. Can states, adapters, DAOs, repositories and other components be shared across workflows?
+12. When should dedicated components be created instead of shared?
+
+Create a detailed reusability matrix with the following columns:
+
+- Component
+- Existing implementation
+- Shared or workflow-specific
+- Reuse as-is
+- Extend existing component
+- Create new implementation
+- Reason
+- Source code reference
+
+Include the State Machine Engine, machine configuration, machine types, states, process data, data adapters, configuration adapters, operations, framework DAOs, business DAOs, repositories, database tables, message channels, messages, routers, synchronizers, consumers and retry configurations.
+
+# Part 3 — Framework Architecture and Component Inventory
+
+Identify all significant components within the framework and their corresponding implementations in Money Movement.
+
+Start with the previously identified components, where applicable:
 
 - StateMachineEngine
-- StateMachine
-- State
-- StateMachineData
-- Data Adapter
-- Configuration Adapter
-- Execution Context
-- State Transitions
-- Operations
-- Execution, Active State and Event DAOs
-- Retry and exception-handling components
-
-Verify the actual class and interface names from the source code.
-
-For each component, explain what it does, why it is needed, and how it interacts with other components.
-
-Provide a simple component relationship diagram.
-
-## 3. Understand the complete execution lifecycle
-
-Trace the actual framework implementation starting from:
-
-`stateMachineEngine.start(...)`
-
-Explain step by step:
-
-1. What happens when a State Machine is started?
-2. How is a new execution identified?
-3. How is the initial state determined?
-4. How is process data initialized and loaded?
-5. How does the engine invoke a state's execute() method?
-6. How does transition() determine the next state?
-7. When and how is process data persisted?
-8. How is the next state triggered?
-9. Are states executed synchronously or asynchronously?
-10. Does the framework use messaging to trigger subsequent states?
-11. How does stateMachineEngine.execute(...) continue an existing execution?
-12. How does the framework determine that a process is completed or failed?
-
-Provide a sequence diagram showing the actual execution flow based on the source code.
-
-Use relevant code snippets and explain them in simple terms.
-
-## 4. Understand persistence and transaction management
-
-Explain:
-
-- What information the framework stores in the database.
-- Which database tables are used and their purpose.
-- How the current state of a process is tracked.
-- The difference between execution data, active-state data, event data and business process data.
-- How the Data Adapter works.
-- When database transactions begin and commit.
-- Whether state execution and state transitions happen within the same transaction.
-- How the framework identifies an existing execution and resumes it.
-
-Where possible, illustrate how database records change as a simple workflow moves from one state to another.
-
-## 5. Understand retry, failure and recovery mechanisms
-
-Explain how the actual framework handles:
-
-- RetryableException.
-- Non-retryable exceptions.
-- Unexpected runtime exceptions.
-- Retry scheduling and backoff.
-- Retry exhaustion.
-- Failed states.
-- Application restarts and EKS pod failures.
-- Manual restart or resumption of failed processes.
-- Duplicate messages and duplicate state execution.
-- Concurrent execution across multiple application instances.
-
-Use simple examples to explain what happens when:
-
-- A state fails before completing its operation.
-- An external API call succeeds, but the application crashes before persisting the state.
-- A process is waiting for an external response when the application restarts.
-- The same execution message is received multiple times.
-
-Clearly distinguish what the framework handles automatically from what application developers must handle.
-
-Do not assume exactly-once execution or automatic recovery unless verified from the source code.
-
-## 6. Understand advanced State Machine capabilities
-
-Identify whether and how the framework supports:
-
-- Sequential state execution.
-- Conditional transitions.
-- Multiple outgoing transitions.
-- Parallel state execution.
-- Waiting for external events.
-- Resuming execution through SNS/SQS messages.
-- Manual intervention and resumption.
-- Cancellation.
-- Compensation or rollback.
-- Parent-child State Machines.
-
-Explain only the capabilities actually supported by the framework, with source-code evidence.
-
-## 7. Understand how Money Movement uses the framework
-
-Use the existing Rewards Allocation file-processing workflow as a practical reference implementation.
-
-Trace the following components identified during our previous investigation:
-
-- RewardsAllocationJob
-- RewardsAllocationProcessingService
-- RewardsFileAllocationStateMachine
-- RewardsFileProcessData
-- RewardsFileDataAdapter
-- PreCheckState
-- LocateFileState
-- DownloadAndParseState
-- ProcessRowsState
-- ArchiveFileState
-- CompletedState
-- FailedState
-- StateMachineRouter
-- StateMachineType
 - StateMachineConfig
+- StateMachineType
+- StateMachineData
+- State interface and its generic types
+- Data adapters
+- Configuration adapters
+- Operations
+- StateMachineMessage
+- PollableChannel
+- InternalMessageV3
+- StateMachineRouter
+- StateMachineSynchronizer
+- Execution DAO
+- Active-state DAO
+- Event DAO
+- External consumers and routers
 
-Verify the actual class names and locations.
+Verify whether these names are accurate and identify any additional important components.
+
+For every component, explain:
+
+- Purpose and responsibility
+- Framework-provided or application-provided
+- Spring bean configuration
+- Dependencies
+- Initialization and lifecycle
+- Runtime behaviour
+- Relationship to other components
+- Whether application developers need to implement, configure or understand it
+
+Generate a high-level architecture diagram and a detailed component interaction diagram.
+
+# Part 4 — Configuration and Spring Bean Setup
+
+Explain, in detail, how the State Machine framework is configured within Money Movement.
+
+Investigate:
+
+1. Maven dependencies and framework version.
+2. Spring configuration classes.
+3. Engine bean creation.
+4. Machine definition configuration.
+5. Machine type registration.
+6. State bean configuration.
+7. Initial, intermediate, waiting, failure and terminal states.
+8. Transition configuration.
+9. StateMachineData configuration.
+10. Data adapter and configuration adapter setup.
+11. Operations configuration.
+12. DAO and database configuration.
+13. Internal message channel configuration.
+14. Message consumer, poller and router configuration.
+15. External event synchronization configuration.
+16. Retry, backoff and timeout properties.
+17. Relevant application.yml/application.properties entries and environment-specific overrides.
+18. Bean scopes, qualifiers and dependency injection.
+
+For each configuration, provide:
+
+- Exact configuration class or property
+- Its purpose
+- Required versus optional
+- Existing default value, if verified
+- Application-specific customization
+- Whether a new workflow requires changes
+- Actual source code example
+
+Clearly separate:
+
+A. One-time shared infrastructure configuration.
+
+B. Configuration required for every new business workflow.
+
+C. Configuration needed only when a workflow integrates with external systems.
+
+Do not invent configuration properties.
+
+# Part 5 — End-to-End State Machine Execution
+
+Select an existing Money Movement workflow, preferably Rewards Allocation, as the primary reference implementation.
+
+Trace the complete execution from the initial trigger through terminal completion.
 
 Explain:
 
-- How the application defines and configures a State Machine.
-- How individual state classes are implemented.
-- How business logic is executed within each state.
-- How transitions are defined.
-- How process data is shared and persisted.
-- How the application starts the State Machine.
-- How the application integrates with the framework's messaging, persistence and retry mechanisms.
-- How the workflow completes or fails.
+1. How the workflow is triggered.
+2. How process data is initialized.
+3. How the engine.start method is invoked.
+4. What parameters are supplied.
+5. How the execution ID is generated.
+6. How the initial state is selected.
+7. How execution details are persisted.
+8. How the engine identifies and executes the correct state bean.
+9. How the execute method works.
+10. How the transition method works.
+11. How business data is updated and persisted.
+12. How the next state is identified.
+13. How continuation messages are generated and dispatched.
+14. How subsequent execution is triggered.
+15. Whether execution occurs in the same thread, a different thread or another worker.
+16. Whether one message executes one state or multiple states.
+17. How a terminal state is identified.
+18. How successful and unsuccessful execution outcomes are stored.
 
-Provide a state transition diagram and explain the complete workflow using this real implementation.
+Provide actual code snippets, method-level call chains and Mermaid sequence diagrams.
 
-Additionally, explain one existing Money Movement workflow that waits for an external event and resumes execution, so I can understand asynchronous processing.
+Explain the precise execution order based on source code rather than a generic state machine design.
 
-## 8. Developer perspective
+# Part 6 — Messages and Internal Communication
 
-Based on the existing implementation, explain:
+Explain the role and importance of messages within the framework.
 
-- What a developer needs to understand before creating a State Machine.
-- Which classes and interfaces a developer typically implements.
-- Which components are provided by the framework.
-- Which components are application-specific.
-- What configuration and registration are required.
-- Common mistakes developers should avoid.
-- Existing unit and integration testing patterns.
+Investigate:
 
-Use existing implementations for illustration. Do not create any new implementation.
+- What is StateMachineMessage?
+- What is its exact structure?
+- What information does it carry?
+- Does it carry complete process data or references to persisted data?
+- How are messages created?
+- How are messages serialized and deserialized?
+- Where are messages stored or published?
+- What is InternalMessageV3?
+- What is the role of PollableChannel?
+- Who produces internal messages?
+- Who consumes internal messages?
+- What is the role of StateMachineRouter?
+- How does a message identify the correct execution and state?
+- Is the same message reused or is a new message created for every transition?
+- How are messages acknowledged, deleted, retried or delayed?
+- How are duplicate and stale messages handled?
+- How is message ordering maintained?
+- What happens if message publication or consumption fails?
 
-## Expected output
+Provide the actual message schema, with representative synthetic JSON examples where appropriate.
 
-Generate a consolidated learning document named:
+Generate an end-to-end message lifecycle diagram showing the relationship between messages, the engine, state execution and database updates.
 
-`StateMachine_Framework_Understanding.md`
+# Part 7 — Synchronous and Asynchronous External Integrations
 
-Structure the document in a progressive learning order:
+Identify one actual synchronous external integration and one actual asynchronous external integration in the existing application.
 
-1. State Machine fundamentals.
-2. Internal framework architecture.
-3. Core components and responsibilities.
-4. Execution lifecycle.
-5. Persistence and transaction management.
-6. Messaging and asynchronous execution.
-7. Retry, failure and recovery.
-8. Advanced framework capabilities.
-9. Existing Money Movement reference implementation.
-10. Developer guide.
-11. Framework guarantees and limitations.
-12. Key takeaways.
-13. Source-code references.
+## Synchronous integration
 
-Include Mermaid diagrams, relevant code snippets, simple examples and actual source-code references.
+Explain:
 
-## Important instructions
+- How a state invokes an external REST API or other synchronous service.
+- How request data is constructed.
+- How the response is deserialized and validated.
+- How the response influences the next state.
+- How successful, unsuccessful and unexpected responses are handled.
+- How API timeouts and exceptions are handled.
+- What happens to the current state when an external call fails.
 
-- Reuse the context and findings from our previous Money Movement investigation.
-- Perform targeted source-code investigation to minimize unnecessary token and credit consumption.
-- Focus on the v3 framework version consumed by Money Movement.
-- Explain concepts in simple language first, followed by technical implementation details.
-- Base framework-specific explanations on actual source code rather than generic State Machine knowledge.
-- Provide class names, method names, file paths and relevant line numbers.
-- Clearly distinguish verified findings, assumptions and unverified behaviour.
-- If the provided library path is inaccessible, stop and inform me.
-- Do not modify existing source code.
-- Do not build or deploy the application.
-- Do not propose a design for our new ETP redemption requirement.
-- Do not generate user stories, implementation plans or estimates.
-- Do not introduce any new framework or architectural recommendations.
+## Asynchronous integration
 
-Our sole objective at this stage is to understand the existing State Machine framework thoroughly.
+Explain:
 
-Generate the consolidated learning document in one pass and provide a concise summary and document location in the chat.
+- How a state initiates an asynchronous external request.
+- How request IDs and correlation IDs are generated.
+- How the execution enters a waiting condition.
+- Whether the worker thread is released.
+- How the waiting state and request information are persisted.
+- How SNS, SQS, callbacks or other external responses are consumed.
+- How external responses are parsed and mapped.
+- How the framework identifies the corresponding execution.
+- How StateMachineSynchronizer works internally.
+- How an execution is resumed.
+- How the framework handles early, delayed, duplicate, invalid and out-of-order responses.
+
+Specifically explain what happens if:
+
+- The external system responds after four hours.
+- The application restarts during the waiting period.
+- The external system never responds.
+- The response arrives before the waiting state is registered.
+- Multiple responses arrive for the same external request.
+- An external response cannot be correlated with an existing execution.
+
+Distinguish framework-supported behaviour from responsibilities that application developers must implement.
+
+Provide separate Mermaid sequence diagrams for synchronous and asynchronous processing.
+
+# Part 8 — Database, DAO and Repository Architecture
+
+Identify all actual database tables used by the State Machine framework and its Money Movement integration.
+
+For each table, provide:
+
+- Schema and table name
+- Purpose
+- Significant columns and data types
+- Primary and foreign keys
+- Unique constraints and indexes
+- Corresponding DAO
+- CRUD operations
+- When records are inserted, updated and deleted
+- Retention or cleanup mechanisms
+- Relationship to execution, active state, event, message and process data records
+
+Explain the difference between:
+
+- Framework DAO
+- Application-specific DAO
+- Repository
+- Data adapter
+- State machine execution data
+- Business process data
+
+Investigate how the engine loads and persists process data.
+
+Provide an actual logical database relationship diagram.
+
+Using an existing workflow and synthetic identifiers, demonstrate how records change in relevant tables:
+
+- At machine initiation
+- After successful state execution
+- After transition
+- While waiting for an external response
+- After a retry
+- After successful completion
+- After terminal failure
+
+Determine whether a new business workflow requires new framework tables, new business tables, new repositories or merely new data adapter implementations.
+
+Include safe, read-only SQL examples for inspecting executions and diagnosing problems.
+
+# Part 9 — Transaction Management and Recovery
+
+Investigate the actual database transaction boundaries.
+
+Explain:
+
+- Whether state execution and transition are part of the same transaction.
+- Whether business data and framework execution data are persisted atomically.
+- Whether internal message publication participates in the same transaction.
+- How transaction management works with JDBI and Spring.
+- What is committed before external calls.
+- How the framework handles transaction rollback.
+- Whether the framework supports resumption from the last persisted state.
+- How interrupted and abandoned executions are recovered.
+- Whether a recovery job or reconciliation mechanism exists.
+- Whether completed state actions can be replayed.
+- Whether the framework guarantees exactly-once execution, at-least-once delivery or another delivery model.
+
+Investigate failure windows including:
+
+1. Application crashes before initial execution is persisted.
+2. Application crashes after a state action but before persisting progress.
+3. External service successfully processes a request, but the application crashes before saving the result.
+4. Next state is persisted, but continuation message publication fails.
+5. The same continuation message is delivered twice.
+6. The application restarts while waiting for an external response.
+
+For every scenario, identify the actual behaviour, recovery mechanism, risk and developer responsibilities.
+
+Explain idempotency and duplicate financial transaction prevention.
+
+# Part 10 — Retry, Error Handling and Failure Management
+
+Identify the actual retry mechanisms and configurations.
+
+Explain:
+
+- Retryable versus non-retryable exceptions.
+- Business rejection versus technical failure.
+- Retry count and retry age.
+- Initial delay, maximum delay and backoff multiplier.
+- Whether retries are performed at the state, message or external client level.
+- How retries are persisted.
+- Whether the same state is executed again.
+- How retry exhaustion is handled.
+- Dead-letter mechanisms, if available.
+- Failure escalation and alerting.
+- Manual retry, restart or resume capabilities, if available.
+- Compensation and rollback responsibilities.
+
+Provide a failure-handling matrix covering database failure, network timeout, external API failure, SNS/SQS failure, invalid business data, duplicate messages, missing responses and application restart.
+
+Identify the exact classes and configuration properties responsible for each behaviour.
+
+# Part 11 — Concurrency, Scalability and Performance
+
+Investigate how the framework performs when many workflows and executions run concurrently.
+
+Explain:
+
+- Worker and thread management.
+- Poller configuration and polling intervals.
+- Thread pools and concurrency settings.
+- How multiple application pods execute workloads.
+- Whether multiple workers can process the same execution.
+- Database locking, optimistic locking, leases or other concurrency mechanisms.
+- State bean thread safety.
+- Database connection pool considerations.
+- High-volume message processing.
+- Message backlog and throughput.
+- External API timeout and latency impact.
+- Long-running state actions.
+- Large process data or message payloads.
+- Database indexes and potential bottlenecks.
+
+Identify actual performance-related configuration options.
+
+Provide developer best practices, limitations, potential bottlenecks and recommended performance and load-testing scenarios.
+
+Do not assert performance capacity without measurement or evidence.
+
+# Part 12 — Troubleshooting and Operational Support
+
+Create a practical troubleshooting guide.
+
+Explain how a developer or support engineer can:
+
+- Locate an execution using its business identifier.
+- Identify its current state.
+- Identify the last successfully executed state.
+- Find pending continuation messages.
+- Inspect retry history.
+- Identify external requests awaiting responses.
+- Trace correlation IDs.
+- Diagnose a stuck execution.
+- Investigate an execution that did not start.
+- Investigate an unexpected terminal failure.
+- Investigate duplicate execution or duplicate external requests.
+- Identify whether the failure is in the application, framework, database, message infrastructure or downstream system.
+
+Include actual log statements, logging identifiers, database queries, relevant metrics, alerts and dashboards where available.
+
+Provide a troubleshooting matrix:
+
+- Symptom
+- Possible cause
+- Logs to inspect
+- Database records to inspect
+- Relevant classes or methods
+- Safe recovery approach
+
+Do not recommend manual database updates unless the application has a documented, supported operational procedure.
+
+# Part 13 — Developer Implementation Handbook
+
+This is the most important practical section.
+
+Assume a new developer is assigned to implement a completely new business workflow.
+
+Provide a step-by-step implementation guide explaining exactly:
+
+1. What existing components should be inspected first.
+2. What existing infrastructure can be reused.
+3. How to define the workflow and transitions.
+4. How to create and register a new machine type.
+5. How to create process data.
+6. How to implement a state.
+7. How to implement execute and transition methods.
+8. How to configure states as Spring beans.
+9. How to create the machine definition.
+10. How to create or reuse the data adapter.
+11. When to create a new DAO or repository.
+12. When to create new business database tables.
+13. How to invoke the engine.
+14. How to integrate synchronous external services.
+15. How to integrate asynchronous external services.
+16. How to configure response consumers, routing and correlation.
+17. How to implement retries, idempotency and failure handling.
+18. How to implement terminal states.
+19. How to write unit tests.
+20. How to write integration tests.
+21. How to test application restart and recovery.
+22. How to monitor the new workflow after deployment.
+
+For every step, provide actual verified interface signatures, configuration examples and reference implementations from the existing codebase.
+
+Create a developer implementation checklist clearly identifying mandatory and optional activities.
+
+# Part 14 — Practical Example: ETP Redemption Workflow
+
+Apply the developer handbook to the proposed ETP Redemption workflow at a high level.
+
+Use the following scope:
+
+- Receive file arrival notification.
+- Initiate processing.
+- Retrieve file from S3.
+- Validate file structure and contents.
+- If valid, reliably initiate the downstream A2A request.
+- If invalid, initiate work-item creation.
+- Handle technical failures and retries.
+- Persist required processing information.
+- Record an appropriate terminal outcome.
+
+Explain:
+
+- Which existing State Machine components can be reused as-is.
+- Which existing configurations require extension.
+- Which new classes and beans are required.
+- Which new states are required.
+- Whether new framework DAO implementations are required.
+- Whether business-specific DAOs or tables are required.
+- Whether new internal message structures are necessary.
+- What external integration and response handling are required.
+- What changes are needed in routing and registration.
+- How the new workflow coexists with the existing workflows without disrupting them.
+
+Generate:
+
+1. Proposed state transition diagram.
+2. High-level class diagram.
+3. End-to-end sequence diagram.
+4. Reuse versus new development matrix.
+5. Indicative package and class structure.
+6. Implementation sequence.
+7. Open questions requiring confirmation.
+
+Clearly distinguish the proposed ETP design from confirmed existing framework behaviour.
+
+Do not implement the workflow.
+
+# Part 15 — Testing Strategy
+
+Identify the framework's existing unit and integration tests.
+
+Develop a testing strategy for new application workflows, covering:
+
+- State execution tests
+- Transition tests
+- Data adapter tests
+- Machine registration tests
+- End-to-end happy path
+- Business validation failure
+- Technical failures and retries
+- Retry exhaustion
+- Duplicate messages
+- External response correlation
+- Application restart and recovery
+- Concurrent executions
+- Multiple application pods
+- Data persistence
+- Backward compatibility with existing workflows
+
+Provide representative test class names and actual source-backed testing patterns.
+
+# Part 16 — Knowledge Sharing and Demonstration
+
+Prepare a 60–90-minute technical demonstration plan suitable for developers and non-technical stakeholders.
+
+Include:
+
+- Simple real-world analogy.
+- State machine terminology.
+- Framework architecture walkthrough.
+- Existing workflow demonstration.
+- Spring configuration and state bean walkthrough.
+- Message lifecycle demonstration.
+- Database record walkthrough.
+- Synchronous and asynchronous integration walkthrough.
+- Failure and retry demonstration.
+- Application restart and resumption demonstration.
+- How to introduce another workflow.
+- Frequently asked questions and developer knowledge checks.
+
+# Expected Deliverables
+
+Generate the following structured documentation files:
+
+1. State_Machine_Framework_Architecture_and_Fundamentals.md
+2. State_Machine_Framework_Developer_Handbook.md
+3. State_Machine_Framework_Runtime_and_Messaging.md
+4. State_Machine_Framework_Persistence_Recovery_and_Operations.md
+5. State_Machine_Framework_ETP_Redemption_Implementation_Guide.md
+6. State_Machine_Framework_Team_Demonstration.md
+
+Also generate a README.md containing the recommended reading order and links to the documents.
+
+Keep the documents self-contained, but avoid unnecessary duplication.
+
+Use Mermaid diagrams, tables, actual Java code snippets, configuration examples, message schemas, database relationships and practical scenarios.
+
+Maintain a source evidence section in each document.
+
+# Final Acceptance Criteria
+
+The documentation is successful only if a developer with basic Java and Spring Boot knowledge can read it and independently explain:
+
+- What the framework is and why it is used.
+- How multiple state machines coexist.
+- What infrastructure is shared.
+- What a developer must configure and implement.
+- How execution, transitions and internal messages work.
+- How synchronous and asynchronous external integrations work.
+- How database persistence and DAO implementations work.
+- How retries, failures, restarts and long-running workflows are handled.
+- How to introduce a new workflow without unnecessarily recreating existing infrastructure.
+- How to test, monitor and troubleshoot the workflow.
+
+Before finalizing the documentation, review all sections for missing details, unsupported assumptions and contradictions.
+
+For anything that cannot be verified from the available source code, explicitly record it as NOT VERIFIED, along with the reason and the additional evidence required.
+
+-----------Note - on efeective use of my credits ----------
+Before generating the complete documentation, prepare a concise investigation plan and identify the relevant existing source files, framework classes, configurations, database migrations and reference workflows.
+
+Maintain a reusable source evidence inventory throughout the investigation so that subsequent phases do not repeat the same repository analysis.
+
+Proceed with Parts 1–4 first. Generate the first documentation deliverable and stop for my review.
+
+Do not implement any production code. Do not repeatedly scan unrelated modules. Prioritize verified source-code evidence over generic theoretical explanations.
