@@ -1,593 +1,242 @@
-# Role
-
-Act as a Principal Java Architect, Senior Spring Boot Developer, Framework Specialist and Technical Trainer.
 
 # Objective
 
-Generate a comprehensive, source-code-backed **State Machine Framework Developer Handbook** based on the actual internal State Machine framework and its consumption within the Money Movement application.
+Act as a Senior Java Developer and Solution Architect with expertise in Spring Boot microservices and the FDAS V3 State Machine Framework.
 
-The primary objective is to enable an application developer who has no prior knowledge of this framework to understand, configure, implement, test, troubleshoot and maintain a new business workflow independently.
+Analyze the Money Movement application and the FDAS shared framework available in my local workspace.
 
-The documentation will also be used for a technical knowledge-sharing and demonstration session.
+I want to execute, debug and troubleshoot the existing SDAI_CREATE state machine flow locally to understand the framework through practical experience.
 
-Do not make this documentation specific only to ETP Redemption. Use ETP Redemption as a practical example after explaining the framework generically.
+Generate a consolidated document named:
 
-# Investigation Guidelines
+**SDAI_State_Machine_Local_Debugging_Guide.md**
 
-- Investigate both the Money Movement application and the matching version of the shared State Machine framework source code.
-- Reuse findings from previous investigations wherever applicable.
-- Verify the actual framework dependency and version.
-- This is the internal State Machine framework, not Spring StateMachine. Do not assume Spring StateMachine APIs or capabilities.
-- Use actual source code, configuration files, database migrations, DAO implementations and existing workflows as evidence.
-- Do not invent classes, methods, properties, database tables, message structures or framework capabilities.
-- Wherever possible, provide class names, method signatures, file paths and source line references.
-- Clearly distinguish confirmed behaviour, architectural recommendations and unverified behaviour.
-- Do not modify production source code, implement ETP Redemption, generate user stories or create pull requests.
-- Use synthetic business identifiers and avoid exposing credentials, sensitive account data or confidential payloads.
+## 1. Identify the SDAI workflow trigger
 
-# Part 1 — Introduction and Fundamentals
+Trace the source code backwards from the SDAI_CREATE state machine initialization and engine start method.
 
-Explain the State Machine framework from both a non-technical and developer perspective.
+Identify:
 
-Cover:
+- What business operation triggers this state machine?
+- Is it triggered through a REST API, SNS/SQS notification, scheduled job or another mechanism?
+- What is the exact entry point?
+- What is the API endpoint, HTTP method or notification type?
+- Which controller, consumer or service receives the request?
+- Which service starts the state machine?
+- Where is the execution ID generated?
+- How is the initial process data constructed?
+- What validations and feature flags must be satisfied?
+- What response is returned to the caller?
 
-1. What is a state machine?
-2. Why do we need a state machine?
-3. What business problems does it solve?
-4. How is it different from conventional sequential Java service calls?
-5. When should a state machine be used?
-6. When should a state machine not be used?
-7. What are the advantages and limitations?
-8. What is the difference between a state machine engine, machine definition and machine execution?
-9. What is the difference between a state, action, transition, event, guard and process data?
-10. What is the relationship between Spring Boot and the internal State Machine framework?
+Provide the complete call hierarchy with actual class names, method names, source file paths and line numbers.
 
-Use a simple real-world analogy, such as order processing or approval processing, before introducing technical details.
+Include a Mermaid sequence diagram.
 
-# Part 2 — Multiple State Machines and Framework Reusability
+## 2. Local environment configuration
 
-This is a critical section.
+Identify everything required to execute the SDAI flow locally:
 
-Money Movement already contains workflows implemented using the State Machine framework. We are planning to introduce an additional ETP Redemption workflow.
+- Application startup commands and Java version.
+- Spring Boot profiles and configuration properties.
+- Required database schemas and migrations.
+- SQS/SNS messaging dependencies.
+- FDAS shared framework dependency.
+- Feature flag configuration.
+- Authentication requirements.
+- External microservice dependencies.
+- Required test data.
+- Existing mocks, stubs, WireMock, LocalStack or Testcontainers configurations, if available.
 
-Investigate and explain:
+Classify each dependency as:
 
-1. Can a single application use multiple state machines?
-2. Can multiple machine definitions share a single engine?
-3. How are machine definitions registered and uniquely identified?
-4. How does the engine identify which workflow to execute?
-5. How does it distinguish multiple executions of the same workflow?
-6. Can multiple workflows execute concurrently?
-7. Is there any configured or architectural limitation on the number of machines or executions?
-8. How does the framework isolate workflow-specific configuration and process data?
-9. How does Spring manage the lifecycle of the engine and state beans?
-10. Does introducing a new workflow impact existing workflows?
-11. Can states, adapters, DAOs, repositories and other components be shared across workflows?
-12. When should dedicated components be created instead of shared?
+- Mandatory.
+- Can be mocked or stubbed.
+- Can be replaced using an existing local test configuration.
+- Requires additional setup.
 
-Create a detailed reusability matrix with the following columns:
-
-- Component
-- Existing implementation
-- Shared or workflow-specific
-- Reuse as-is
-- Extend existing component
-- Create new implementation
-- Reason
-- Source code reference
-
-Include the State Machine Engine, machine configuration, machine types, states, process data, data adapters, configuration adapters, operations, framework DAOs, business DAOs, repositories, database tables, message channels, messages, routers, synchronizers, consumers and retry configurations.
-
-# Part 3 — Framework Architecture and Component Inventory
-
-Identify all significant components within the framework and their corresponding implementations in Money Movement.
-
-Start with the previously identified components, where applicable:
-
-- StateMachineEngine
-- StateMachineConfig
-- StateMachineType
-- StateMachineData
-- State interface and its generic types
-- Data adapters
-- Configuration adapters
-- Operations
-- StateMachineMessage
-- PollableChannel
-- InternalMessageV3
-- StateMachineRouter
-- StateMachineSynchronizer
-- Execution DAO
-- Active-state DAO
-- Event DAO
-- External consumers and routers
-
-Verify whether these names are accurate and identify any additional important components.
-
-For every component, explain:
-
-- Purpose and responsibility
-- Framework-provided or application-provided
-- Spring bean configuration
-- Dependencies
-- Initialization and lifecycle
-- Runtime behaviour
-- Relationship to other components
-- Whether application developers need to implement, configure or understand it
-
-Generate a high-level architecture diagram and a detailed component interaction diagram.
-
-# Part 4 — Configuration and Spring Bean Setup
-
-Explain, in detail, how the State Machine framework is configured within Money Movement.
-
-Investigate:
-
-1. Maven dependencies and framework version.
-2. Spring configuration classes.
-3. Engine bean creation.
-4. Machine definition configuration.
-5. Machine type registration.
-6. State bean configuration.
-7. Initial, intermediate, waiting, failure and terminal states.
-8. Transition configuration.
-9. StateMachineData configuration.
-10. Data adapter and configuration adapter setup.
-11. Operations configuration.
-12. DAO and database configuration.
-13. Internal message channel configuration.
-14. Message consumer, poller and router configuration.
-15. External event synchronization configuration.
-16. Retry, backoff and timeout properties.
-17. Relevant application.yml/application.properties entries and environment-specific overrides.
-18. Bean scopes, qualifiers and dependency injection.
-
-For each configuration, provide:
-
-- Exact configuration class or property
-- Its purpose
-- Required versus optional
-- Existing default value, if verified
-- Application-specific customization
-- Whether a new workflow requires changes
-- Actual source code example
-
-Clearly separate:
-
-A. One-time shared infrastructure configuration.
-
-B. Configuration required for every new business workflow.
-
-C. Configuration needed only when a workflow integrates with external systems.
+Recommend the simplest existing configuration for debugging the SDAI flow.
 
 Do not invent configuration properties.
 
-# Part 5 — End-to-End State Machine Execution
-
-Select an existing Money Movement workflow, preferably Rewards Allocation, as the primary reference implementation.
-
-Trace the complete execution from the initial trigger through terminal completion.
-
-Explain:
-
-1. How the workflow is triggered.
-2. How process data is initialized.
-3. How the engine.start method is invoked.
-4. What parameters are supplied.
-5. How the execution ID is generated.
-6. How the initial state is selected.
-7. How execution details are persisted.
-8. How the engine identifies and executes the correct state bean.
-9. How the execute method works.
-10. How the transition method works.
-11. How business data is updated and persisted.
-12. How the next state is identified.
-13. How continuation messages are generated and dispatched.
-14. How subsequent execution is triggered.
-15. Whether execution occurs in the same thread, a different thread or another worker.
-16. Whether one message executes one state or multiple states.
-17. How a terminal state is identified.
-18. How successful and unsuccessful execution outcomes are stored.
-
-Provide actual code snippets, method-level call chains and Mermaid sequence diagrams.
-
-Explain the precise execution order based on source code rather than a generic state machine design.
-
-# Part 6 — Messages and Internal Communication
-
-Explain the role and importance of messages within the framework.
-
-Investigate:
-
-- What is StateMachineMessage?
-- What is its exact structure?
-- What information does it carry?
-- Does it carry complete process data or references to persisted data?
-- How are messages created?
-- How are messages serialized and deserialized?
-- Where are messages stored or published?
-- What is InternalMessageV3?
-- What is the role of PollableChannel?
-- Who produces internal messages?
-- Who consumes internal messages?
-- What is the role of StateMachineRouter?
-- How does a message identify the correct execution and state?
-- Is the same message reused or is a new message created for every transition?
-- How are messages acknowledged, deleted, retried or delayed?
-- How are duplicate and stale messages handled?
-- How is message ordering maintained?
-- What happens if message publication or consumption fails?
+## 3. How to trigger SDAI locally
 
-Provide the actual message schema, with representative synthetic JSON examples where appropriate.
+Based on the actual implementation, provide:
 
-Generate an end-to-end message lifecycle diagram showing the relationship between messages, the engine, state execution and database updates.
+- Exact API URL and HTTP method, if API-triggered.
+- Sample request JSON using synthetic data.
+- Required request headers.
+- cURL command and Postman instructions.
+- Expected response.
+- Required database prerequisites.
+- Expected initial state machine records.
 
-# Part 7 — Synchronous and Asynchronous External Integrations
-
-Identify one actual synchronous external integration and one actual asynchronous external integration in the existing application.
-
-## Synchronous integration
-
-Explain:
-
-- How a state invokes an external REST API or other synchronous service.
-- How request data is constructed.
-- How the response is deserialized and validated.
-- How the response influences the next state.
-- How successful, unsuccessful and unexpected responses are handled.
-- How API timeouts and exceptions are handled.
-- What happens to the current state when an external call fails.
-
-## Asynchronous integration
-
-Explain:
-
-- How a state initiates an asynchronous external request.
-- How request IDs and correlation IDs are generated.
-- How the execution enters a waiting condition.
-- Whether the worker thread is released.
-- How the waiting state and request information are persisted.
-- How SNS, SQS, callbacks or other external responses are consumed.
-- How external responses are parsed and mapped.
-- How the framework identifies the corresponding execution.
-- How StateMachineSynchronizer works internally.
-- How an execution is resumed.
-- How the framework handles early, delayed, duplicate, invalid and out-of-order responses.
+If the flow is notification-triggered, provide the equivalent message structure and instructions to publish it into the supported local messaging infrastructure.
 
-Specifically explain what happens if:
-
-- The external system responds after four hours.
-- The application restarts during the waiting period.
-- The external system never responds.
-- The response arrives before the waiting state is registered.
-- Multiple responses arrive for the same external request.
-- An external response cannot be correlated with an existing execution.
-
-Distinguish framework-supported behaviour from responsibilities that application developers must implement.
+Explain how to obtain the execution ID for troubleshooting.
 
-Provide separate Mermaid sequence diagrams for synchronous and asynchronous processing.
+## 4. End-to-end debugging walkthrough
 
-# Part 8 — Database, DAO and Repository Architecture
+Trace the actual execution through:
 
-Identify all actual database tables used by the State Machine framework and its Money Movement integration.
+1. Business entry point.
+2. SDAI starter service.
+3. State machine definition.
+4. StateMachineEngineV3.start().
+5. Execution and active-state persistence.
+6. Process data adapter.
+7. Internal continuation message creation.
+8. Message publisher.
+9. Internal consumer.
+10. State machine router.
+11. StateMachineEngineV3.execute().
+12. State handler execute method.
+13. State handler transition method.
+14. Subsequent state persistence and message publication.
 
-For each table, provide:
+For each step, explain what happens internally, what data is passed and what should be observed in the debugger.
 
-- Schema and table name
-- Purpose
-- Significant columns and data types
-- Primary and foreign keys
-- Unique constraints and indexes
-- Corresponding DAO
-- CRUD operations
-- When records are inserted, updated and deleted
-- Retention or cleanup mechanisms
-- Relationship to execution, active state, event, message and process data records
+Include an end-to-end sequence diagram.
 
-Explain the difference between:
+## 5. Breakpoint checklist
 
-- Framework DAO
-- Application-specific DAO
-- Repository
-- Data adapter
-- State machine execution data
-- Business process data
+Prepare a detailed breakpoint checklist that I can follow in IntelliJ IDEA or VS Code.
 
-Investigate how the engine loads and persists process data.
+Use the following format:
 
-Provide an actual logical database relationship diagram.
+| Order | Java class | Method | Variables to inspect | Expected observations |
+|---|---|---|---|---|
 
-Using an existing workflow and synthetic identifiers, demonstrate how records change in relevant tables:
+Include application-level and shared-framework-level breakpoints.
 
-- At machine initiation
-- After successful state execution
-- After transition
-- While waiting for an external response
-- After a retry
-- After successful completion
-- After terminal failure
+Explain how to continue debugging when execution moves from the initiating API thread to an asynchronous message consumer.
 
-Determine whether a new business workflow requires new framework tables, new business tables, new repositories or merely new data adapter implementations.
+Recommend conditional breakpoints using the execution ID wherever possible.
 
-Include safe, read-only SQL examples for inspecting executions and diagnosing problems.
+## 6. SDAI state transition walkthrough
 
-# Part 9 — Transaction Management and Recovery
+Identify all registered SDAI_CREATE states from the actual source code.
 
-Investigate the actual database transaction boundaries.
+For each state, document:
 
-Explain:
+- Business purpose.
+- Execute method functionality.
+- Transition method functionality.
+- Incoming and outgoing process data.
+- Database operations.
+- External API calls.
+- Events registered or consumed.
+- Possible subsequent states.
+- Error and exception handling.
 
-- Whether state execution and transition are part of the same transaction.
-- Whether business data and framework execution data are persisted atomically.
-- Whether internal message publication participates in the same transaction.
-- How transaction management works with JDBI and Spring.
-- What is committed before external calls.
-- How the framework handles transaction rollback.
-- Whether the framework supports resumption from the last persisted state.
-- How interrupted and abandoned executions are recovered.
-- Whether a recovery job or reconciliation mechanism exists.
-- Whether completed state actions can be replayed.
-- Whether the framework guarantees exactly-once execution, at-least-once delivery or another delivery model.
+Generate a complete Mermaid state transition diagram.
 
-Investigate failure windows including:
+Clearly identify parallel branches, waiting states and terminal states.
 
-1. Application crashes before initial execution is persisted.
-2. Application crashes after a state action but before persisting progress.
-3. External service successfully processes a request, but the application crashes before saving the result.
-4. Next state is persisted, but continuation message publication fails.
-5. The same continuation message is delivered twice.
-6. The application restarts while waiting for an external response.
+## 7. Debugging asynchronous waiting and resumption
 
-For every scenario, identify the actual behaviour, recovery mechanism, risk and developer responsibilities.
+Explain how to locally debug:
 
-Explain idempotency and duplicate financial transaction prevention.
+- Screening request and response.
+- Checker approval and rejection.
+- Work-item creation.
+- Visual verification.
+- External brokered activity completion.
+- Activation timer.
+- Final activation.
 
-# Part 10 — Retry, Error Handling and Failure Management
+Identify:
 
-Identify the actual retry mechanisms and configurations.
+- Where expected events are registered.
+- Which event types are used.
+- How correlation IDs are generated.
+- Which consumer receives external responses.
+- How StateMachineSynchronizer processes events.
+- How the waiting state resumes.
+- How EAGER and EXACT matching are used, if applicable.
 
-Explain:
+Provide sample synthetic event payloads and practical instructions to simulate external responses using existing tests or local stubs.
 
-- Retryable versus non-retryable exceptions.
-- Business rejection versus technical failure.
-- Retry count and retry age.
-- Initial delay, maximum delay and backoff multiplier.
-- Whether retries are performed at the state, message or external client level.
-- How retries are persisted.
-- Whether the same state is executed again.
-- How retry exhaustion is handled.
-- Dead-letter mechanisms, if available.
-- Failure escalation and alerting.
-- Manual retry, restart or resume capabilities, if available.
-- Compensation and rollback responsibilities.
+## 8. Database troubleshooting
 
-Provide a failure-handling matrix covering database failure, network timeout, external API failure, SNS/SQS failure, invalid business data, duplicate messages, missing responses and application restart.
+Analyze the actual database schemas and migration scripts.
 
-Identify the exact classes and configuration properties responsible for each behaviour.
+Identify framework tables and SDAI-specific business tables.
 
-# Part 11 — Concurrency, Scalability and Performance
+Provide verified, read-only SQL queries to:
 
-Investigate how the framework performs when many workflows and executions run concurrently.
+- Find a state machine execution.
+- Find its current active state.
+- Identify parallel active states.
+- Check registered events and their completion status.
+- Identify waiting or potentially stuck executions.
+- Inspect associated SDAI business data.
+- Review execution history and audit records.
 
-Explain:
+Explain the expected database changes after every major state transition.
 
-- Worker and thread management.
-- Poller configuration and polling intervals.
-- Thread pools and concurrency settings.
-- How multiple application pods execute workloads.
-- Whether multiple workers can process the same execution.
-- Database locking, optimistic locking, leases or other concurrency mechanisms.
-- State bean thread safety.
-- Database connection pool considerations.
-- High-volume message processing.
-- Message backlog and throughput.
-- External API timeout and latency impact.
-- Long-running state actions.
-- Large process data or message payloads.
-- Database indexes and potential bottlenecks.
+## 9. Failure and recovery scenarios
 
-Identify actual performance-related configuration options.
-
-Provide developer best practices, limitations, potential bottlenecks and recommended performance and load-testing scenarios.
+Provide practical local debugging steps for:
 
-Do not assert performance capacity without measurement or evidence.
+- Successful execution.
+- Checker rejection.
+- External API failure.
+- Missing external response.
+- Duplicate continuation message.
+- Incorrect event correlation.
+- Application restart during execution.
+- Retry exhaustion.
+- KICK and REPLAY operations, if supported by the implementation.
 
-# Part 12 — Troubleshooting and Operational Support
+Explain how to distinguish a controlled business failure from a technical exception.
 
-Create a practical troubleshooting guide.
-
-Explain how a developer or support engineer can:
-
-- Locate an execution using its business identifier.
-- Identify its current state.
-- Identify the last successfully executed state.
-- Find pending continuation messages.
-- Inspect retry history.
-- Identify external requests awaiting responses.
-- Trace correlation IDs.
-- Diagnose a stuck execution.
-- Investigate an execution that did not start.
-- Investigate an unexpected terminal failure.
-- Investigate duplicate execution or duplicate external requests.
-- Identify whether the failure is in the application, framework, database, message infrastructure or downstream system.
+Explain the preconditions and risks of manual recovery operations.
 
-Include actual log statements, logging identifiers, database queries, relevant metrics, alerts and dashboards where available.
+## 10. Existing integration tests
 
-Provide a troubleshooting matrix:
+Investigate existing SDAI unit and integration tests.
 
-- Symptom
-- Possible cause
-- Logs to inspect
-- Database records to inspect
-- Relevant classes or methods
-- Safe recovery approach
-
-Do not recommend manual database updates unless the application has a documented, supported operational procedure.
-
-# Part 13 — Developer Implementation Handbook
-
-This is the most important practical section.
-
-Assume a new developer is assigned to implement a completely new business workflow.
+Identify:
 
-Provide a step-by-step implementation guide explaining exactly:
+- Tests that initiate the full state machine.
+- Tests that invoke individual states.
+- Tests that simulate external events.
+- Existing reusable test fixtures.
+- Exact Maven commands to execute relevant tests.
 
-1. What existing components should be inspected first.
-2. What existing infrastructure can be reused.
-3. How to define the workflow and transitions.
-4. How to create and register a new machine type.
-5. How to create process data.
-6. How to implement a state.
-7. How to implement execute and transition methods.
-8. How to configure states as Spring beans.
-9. How to create the machine definition.
-10. How to create or reuse the data adapter.
-11. When to create a new DAO or repository.
-12. When to create new business database tables.
-13. How to invoke the engine.
-14. How to integrate synchronous external services.
-15. How to integrate asynchronous external services.
-16. How to configure response consumers, routing and correlation.
-17. How to implement retries, idempotency and failure handling.
-18. How to implement terminal states.
-19. How to write unit tests.
-20. How to write integration tests.
-21. How to test application restart and recovery.
-22. How to monitor the new workflow after deployment.
-
-For every step, provide actual verified interface signatures, configuration examples and reference implementations from the existing codebase.
-
-Create a developer implementation checklist clearly identifying mandatory and optional activities.
+Determine whether debugging an existing integration test is easier than starting the complete application locally.
 
-# Part 14 — Practical Example: ETP Redemption Workflow
+Recommend the simplest approach based on the repository evidence.
 
-Apply the developer handbook to the proposed ETP Redemption workflow at a high level.
+## 11. My first hands-on debugging exercise
 
-Use the following scope:
+Provide a step-by-step executable runbook containing:
 
-- Receive file arrival notification.
-- Initiate processing.
-- Retrieve file from S3.
-- Validate file structure and contents.
-- If valid, reliably initiate the downstream A2A request.
-- If invalid, initiate work-item creation.
-- Handle technical failures and retries.
-- Persist required processing information.
-- Record an appropriate terminal outcome.
+1. Local setup.
+2. Required configuration.
+3. Breakpoints to add.
+4. Application or test startup.
+5. Triggering the SDAI flow.
+6. Observing the execution ID.
+7. Verifying initial database records.
+8. Debugging the first state.
+9. Observing the next state transition.
+10. Simulating an external event.
+11. Resuming the waiting state.
+12. Verifying the final business outcome.
 
-Explain:
+Include expected observations at every step.
 
-- Which existing State Machine components can be reused as-is.
-- Which existing configurations require extension.
-- Which new classes and beans are required.
-- Which new states are required.
-- Whether new framework DAO implementations are required.
-- Whether business-specific DAOs or tables are required.
-- Whether new internal message structures are necessary.
-- What external integration and response handling are required.
-- What changes are needed in routing and registration.
-- How the new workflow coexists with the existing workflows without disrupting them.
+## Constraints
 
-Generate:
-
-1. Proposed state transition diagram.
-2. High-level class diagram.
-3. End-to-end sequence diagram.
-4. Reuse versus new development matrix.
-5. Indicative package and class structure.
-6. Implementation sequence.
-7. Open questions requiring confirmation.
-
-Clearly distinguish the proposed ETP design from confirmed existing framework behaviour.
-
-Do not implement the workflow.
-
-# Part 15 — Testing Strategy
-
-Identify the framework's existing unit and integration tests.
-
-Develop a testing strategy for new application workflows, covering:
-
-- State execution tests
-- Transition tests
-- Data adapter tests
-- Machine registration tests
-- End-to-end happy path
-- Business validation failure
-- Technical failures and retries
-- Retry exhaustion
-- Duplicate messages
-- External response correlation
-- Application restart and recovery
-- Concurrent executions
-- Multiple application pods
-- Data persistence
-- Backward compatibility with existing workflows
-
-Provide representative test class names and actual source-backed testing patterns.
-
-# Part 16 — Knowledge Sharing and Demonstration
-
-Prepare a 60–90-minute technical demonstration plan suitable for developers and non-technical stakeholders.
-
-Include:
-
-- Simple real-world analogy.
-- State machine terminology.
-- Framework architecture walkthrough.
-- Existing workflow demonstration.
-- Spring configuration and state bean walkthrough.
-- Message lifecycle demonstration.
-- Database record walkthrough.
-- Synchronous and asynchronous integration walkthrough.
-- Failure and retry demonstration.
-- Application restart and resumption demonstration.
-- How to introduce another workflow.
-- Frequently asked questions and developer knowledge checks.
-
-# Expected Deliverables
-
-Generate the following structured documentation files:
-
-1. State_Machine_Framework_Architecture_and_Fundamentals.md
-2. State_Machine_Framework_Developer_Handbook.md
-3. State_Machine_Framework_Runtime_and_Messaging.md
-4. State_Machine_Framework_Persistence_Recovery_and_Operations.md
-5. State_Machine_Framework_ETP_Redemption_Implementation_Guide.md
-6. State_Machine_Framework_Team_Demonstration.md
-
-Also generate a README.md containing the recommended reading order and links to the documents.
-
-Keep the documents self-contained, but avoid unnecessary duplication.
-
-Use Mermaid diagrams, tables, actual Java code snippets, configuration examples, message schemas, database relationships and practical scenarios.
-
-Maintain a source evidence section in each document.
-
-# Final Acceptance Criteria
-
-The documentation is successful only if a developer with basic Java and Spring Boot knowledge can read it and independently explain:
-
-- What the framework is and why it is used.
-- How multiple state machines coexist.
-- What infrastructure is shared.
-- What a developer must configure and implement.
-- How execution, transitions and internal messages work.
-- How synchronous and asynchronous external integrations work.
-- How database persistence and DAO implementations work.
-- How retries, failures, restarts and long-running workflows are handled.
-- How to introduce a new workflow without unnecessarily recreating existing infrastructure.
-- How to test, monitor and troubleshoot the workflow.
-
-Before finalizing the documentation, review all sections for missing details, unsupported assumptions and contradictions.
-
-For anything that cannot be verified from the available source code, explicitly record it as NOT VERIFIED, along with the reason and the additional evidence required.
-
------------Note - on efeective use of my credits ----------
-Before generating the complete documentation, prepare a concise investigation plan and identify the relevant existing source files, framework classes, configurations, database migrations and reference workflows.
-
-Maintain a reusable source evidence inventory throughout the investigation so that subsequent phases do not repeat the same repository analysis.
-
-Proceed with Parts 1–4 first. Generate the first documentation deliverable and stop for my review.
-
-Do not implement any production code. Do not repeatedly scan unrelated modules. Prioritize verified source-code evidence over generic theoretical explanations.
+- Focus only on SDAI_CREATE and its related shared framework components.
+- Reuse previously generated state machine understanding documents where available.
+- Base all findings on actual source code and existing configurations.
+- Provide concrete class names, method names, file paths and line numbers.
+- Clearly distinguish verified behavior from assumptions.
+- Do not modify existing application code or configuration.
+- Do not invoke production endpoints, expose credentials or execute real financial operations.
+- Do not directly modify state machine database statuses.
+- Identify any blockers preventing complete local execution.
+- Generate one comprehensive Markdown document with flow diagrams, relevant code snippets, SQL queries and practical debugging instructions.
+- Keep the investigation focused to minimize unnecessary token consumption.
