@@ -1,242 +1,210 @@
+Act as a Senior Java Solution Architect and perform a detailed, code-driven analysis of the existing RDS file processing implementation within the available workspace.
 
-# Objective
+## 1. Objective
 
-Act as a Senior Java Developer and Solution Architect with expertise in Spring Boot microservices and the FDAS V3 State Machine Framework.
+We are planning to implement ETP Redemption / A2A Transfer processing within the Money Movement application using the existing FDAS State Machine framework.
 
-Analyze the Money Movement application and the FDAS shared framework available in my local workspace.
+Before introducing new database tables, repositories, state machine configurations, orchestration components or processing services, we want to identify and reuse existing implementations wherever possible.
 
-I want to execute, debug and troubleshoot the existing SDAI_CREATE state machine flow locally to understand the framework through practical experience.
+Our current hypothesis is that RDS already implements a similar file-driven processing lifecycle using SFTP, whereas ETP Redemption will receive files through S3 object creation notifications and SNS-based event processing.
 
-Generate a consolidated document named:
+Validate this hypothesis against the actual source code. Do not assume it is correct.
 
-**SDAI_State_Machine_Local_Debugging_Guide.md**
+## 2. Analyze the existing RDS end-to-end flow
 
-## 1. Identify the SDAI workflow trigger
+Identify and explain:
 
-Trace the source code backwards from the SDAI_CREATE state machine initialization and engine start method.
+- What triggers the RDS process: scheduler, SFTP polling, API, notification or another mechanism?
+- How does RDS identify and retrieve incoming files?
+- How are files parsed and validated?
+- How are duplicate files detected?
+- Is file information persisted before processing?
+- Are individual file records staged into database tables?
+- How are staged records picked up for processing?
+- Are records processed sequentially, concurrently or in batches?
+- How does the process handle invalid files and invalid records?
+- How are failed records retried?
+- How does processing resume after application restart?
+- How is overall file processing status determined?
+- Is there a final consolidation or reconciliation process?
 
-Identify:
+Provide an end-to-end Mermaid flow diagram showing the actual execution path.
 
-- What business operation triggers this state machine?
-- Is it triggered through a REST API, SNS/SQS notification, scheduled job or another mechanism?
-- What is the exact entry point?
-- What is the API endpoint, HTTP method or notification type?
-- Which controller, consumer or service receives the request?
-- Which service starts the state machine?
-- Where is the execution ID generated?
-- How is the initial process data constructed?
-- What validations and feature flags must be satisfied?
-- What response is returned to the caller?
+## 3. Analyze existing database tables
 
-Provide the complete call hierarchy with actual class names, method names, source file paths and line numbers.
+This is a critical part of the investigation.
 
-Include a Mermaid sequence diagram.
+Identify all database tables used by RDS for:
 
-## 2. Local environment configuration
+- File metadata and tracking.
+- File processing status.
+- Individual instruction or record staging.
+- Transaction processing.
+- State machine execution.
+- State machine process data.
+- Execution history and audit.
+- Error handling and retries.
+- Consolidation and reconciliation.
 
-Identify everything required to execute the SDAI flow locally:
+For each table, provide:
 
-- Application startup commands and Java version.
-- Spring Boot profiles and configuration properties.
-- Required database schemas and migrations.
-- SQS/SNS messaging dependencies.
-- FDAS shared framework dependency.
-- Feature flag configuration.
-- Authentication requirements.
-- External microservice dependencies.
-- Required test data.
-- Existing mocks, stubs, WireMock, LocalStack or Testcontainers configurations, if available.
+| Table name | Purpose | Key columns | Primary key | Relationships | Associated entity/repository | Reusability for ETP Redemption |
 
-Classify each dependency as:
+Inspect database migration scripts, DDL, entity classes, DAO implementations, repositories and actual query usage.
 
-- Mandatory.
-- Can be mocked or stubbed.
-- Can be replaced using an existing local test configuration.
-- Requires additional setup.
+Determine whether these tables are:
 
-Recommend the simplest existing configuration for debugging the SDAI flow.
+- Generic and reusable across multiple business workflows.
+- Specifically coupled to RDS.
+- Extensible through additional process types or identifiers.
+- Suitable for storing ETP Redemption transfer instructions.
 
-Do not invent configuration properties.
+Provide an ER diagram showing the actual table relationships.
 
-## 3. How to trigger SDAI locally
+Do not propose new tables until the existing tables have been fully assessed.
 
-Based on the actual implementation, provide:
+## 4. Analyze state machine orchestration
 
-- Exact API URL and HTTP method, if API-triggered.
-- Sample request JSON using synthetic data.
-- Required request headers.
-- cURL command and Postman instructions.
-- Expected response.
-- Required database prerequisites.
-- Expected initial state machine records.
+Determine whether RDS uses the FDAS State Machine framework.
 
-If the flow is notification-triggered, provide the equivalent message structure and instructions to publish it into the supported local messaging infrastructure.
+If yes, explain:
 
-Explain how to obtain the execution ID for troubleshooting.
+- How the state machine is initiated.
+- Whether execution occurs per file, per record or per batch.
+- Existing state machine configurations and state definitions.
+- State machine execution identifiers and correlation mechanisms.
+- The process data or context associated with each execution.
+- How transitions are defined.
+- How failures and retries are handled.
+- How long-running executions are suspended and resumed.
+- Whether parent–child state machines or equivalent orchestration mechanisms exist.
+- Whether a parent execution waits for individual record-level executions.
+- How child execution results are consolidated.
 
-## 4. End-to-end debugging walkthrough
+Provide the actual state transition diagram and relevant source code references.
 
-Trace the actual execution through:
+If RDS does not use the state machine framework, explain its actual orchestration mechanism and assess its potential reusability.
 
-1. Business entry point.
-2. SDAI starter service.
-3. State machine definition.
-4. StateMachineEngineV3.start().
-5. Execution and active-state persistence.
-6. Process data adapter.
-7. Internal continuation message creation.
-8. Message publisher.
-9. Internal consumer.
-10. State machine router.
-11. StateMachineEngineV3.execute().
-12. State handler execute method.
-13. State handler transition method.
-14. Subsequent state persistence and message publication.
+## 5. Identify reusable technical components
 
-For each step, explain what happens internally, what data is passed and what should be observed in the debugger.
+Identify existing implementations of:
 
-Include an end-to-end sequence diagram.
+- File ingestion services.
+- File parsers and validators.
+- File metadata services.
+- Record staging services.
+- Entities, DAOs and repositories.
+- State machine initiation services.
+- Record-processing workers.
+- Event publishers and consumers.
+- Retry and recovery mechanisms.
+- Work item and incident integrations.
+- Audit and logging components.
+- File completion and consolidation services.
 
-## 5. Breakpoint checklist
+Classify each component as:
 
-Prepare a detailed breakpoint checklist that I can follow in IntelliJ IDEA or VS Code.
+- REUSE AS IS
+- REUSE WITH CONFIGURATION
+- EXTEND EXISTING IMPLEMENTATION
+- NEW IMPLEMENTATION REQUIRED
+- NOT APPLICABLE
 
-Use the following format:
+Explain the justification for each classification.
 
-| Order | Java class | Method | Variables to inspect | Expected observations |
-|---|---|---|---|---|
+## 6. Compare RDS and ETP Redemption
 
-Include application-level and shared-framework-level breakpoints.
+The proposed ETP Redemption flow is:
 
-Explain how to continue debugging when execution moves from the initiating API thread to an asynchronous message consumer.
+1. Receive S3 object creation notification.
+2. Retrieve the settlement file from S3.
+3. Parse and validate the file.
+4. Create a work item for an invalid file.
+5. Persist valid transfer instructions.
+6. Initiate record-level transfer processing.
+7. Validate source and destination account eligibility.
+8. Validate asset eligibility.
+9. Validate account restrictions.
+10. Determine trading destination.
+11. Reduce ES trading balance where applicable.
+12. Initiate A2A processing through Sagas.
+13. Await completion or unwind request.
+14. Complete or compensate the transaction.
+15. Consolidate transfer outcomes at file level.
 
-Recommend conditional breakpoints using the execution ID wherever possible.
+Prepare a gap analysis:
 
-## 6. SDAI state transition walkthrough
+| Processing capability | Existing RDS implementation | ETP requirement | Existing component to reuse | Required changes |
 
-Identify all registered SDAI_CREATE states from the actual source code.
+Pay particular attention to whether the SFTP ingestion mechanism can be replaced or extended with an S3 ingestion mechanism while retaining the existing downstream processing pipeline.
 
-For each state, document:
+Do not assume that RDS business-specific validation or processing logic can be directly reused.
 
-- Business purpose.
-- Execute method functionality.
-- Transition method functionality.
-- Incoming and outgoing process data.
-- Database operations.
-- External API calls.
-- Events registered or consumed.
-- Possible subsequent states.
-- Error and exception handling.
+## 7. Evaluate architectural options
 
-Generate a complete Mermaid state transition diagram.
+Based on the actual findings, evaluate:
 
-Clearly identify parallel branches, waiting states and terminal states.
+- Option A: Reuse the existing RDS file processing and orchestration architecture.
+- Option B: Extend existing orchestration with new ETP-specific states.
+- Option C: Introduce parent and child state machine definitions while reusing existing persistence and services.
+- Option D: Introduce new components only where no suitable implementation exists.
 
-## 7. Debugging asynchronous waiting and resumption
+Recommend the option that minimizes unnecessary duplication, preserves separation of business responsibilities and avoids breaking the existing RDS flow.
 
-Explain how to locally debug:
+## 8. Source code evidence
 
-- Screening request and response.
-- Checker approval and rejection.
-- Work-item creation.
-- Visual verification.
-- External brokered activity completion.
-- Activation timer.
-- Final activation.
+Every important finding must include:
 
-Identify:
+- Module name.
+- Source file path.
+- Class name.
+- Method name.
+- Relevant line numbers, wherever possible.
+- Short explanation of the implementation.
 
-- Where expected events are registered.
-- Which event types are used.
-- How correlation IDs are generated.
-- Which consumer receives external responses.
-- How StateMachineSynchronizer processes events.
-- How the waiting state resumes.
-- How EAGER and EXACT matching are used, if applicable.
+Trace actual method invocations and usages. Do not rely solely on class names or documentation.
 
-Provide sample synthetic event payloads and practical instructions to simulate external responses using existing tests or local stubs.
+Clearly distinguish:
 
-## 8. Database troubleshooting
+- Confirmed from source code.
+- Inferred from implementation.
+- Requires further clarification.
+- Not found in the available workspace.
 
-Analyze the actual database schemas and migration scripts.
+## 9. Expected deliverable
 
-Identify framework tables and SDAI-specific business tables.
+Generate a consolidated Markdown document named:
 
-Provide verified, read-only SQL queries to:
+`RDS_Existing_Implementation_and_ETP_Reuse_Assessment.md`
 
-- Find a state machine execution.
-- Find its current active state.
-- Identify parallel active states.
-- Check registered events and their completion status.
-- Identify waiting or potentially stuck executions.
-- Inspect associated SDAI business data.
-- Review execution history and audit records.
+Include:
 
-Explain the expected database changes after every major state transition.
+1. Executive summary.
+2. RDS business and technical overview.
+3. End-to-end execution flow.
+4. File ingestion and processing walkthrough.
+5. Database tables and ER diagram.
+6. State machine configuration and orchestration analysis.
+7. Reusable component inventory.
+8. RDS versus ETP Redemption gap analysis.
+9. Recommended architecture.
+10. Components that can be reused.
+11. Components requiring modification.
+12. Components requiring new development.
+13. Open questions and dependencies.
+14. Source code reference index.
 
-## 9. Failure and recovery scenarios
+Use Mermaid diagrams wherever they improve understanding.
 
-Provide practical local debugging steps for:
+## 10. Execution constraints
 
-- Successful execution.
-- Checker rejection.
-- External API failure.
-- Missing external response.
-- Duplicate continuation message.
-- Incorrect event correlation.
-- Application restart during execution.
-- Retry exhaustion.
-- KICK and REPLAY operations, if supported by the implementation.
+- Perform a focused, read-only investigation.
+- Do not modify existing application code.
+- Do not create database migrations.
+- Do not implement the ETP flow yet.
+- Avoid repeatedly scanning unrelated modules.
+- Begin with RDS entry points and follow their dependencies.
+- Reuse existing documentation where it is verified against the source.
+- Optimize the investigation to minimize Copilot premium request consumption.
 
-Explain how to distinguish a controlled business failure from a technical exception.
-
-Explain the preconditions and risks of manual recovery operations.
-
-## 10. Existing integration tests
-
-Investigate existing SDAI unit and integration tests.
-
-Identify:
-
-- Tests that initiate the full state machine.
-- Tests that invoke individual states.
-- Tests that simulate external events.
-- Existing reusable test fixtures.
-- Exact Maven commands to execute relevant tests.
-
-Determine whether debugging an existing integration test is easier than starting the complete application locally.
-
-Recommend the simplest approach based on the repository evidence.
-
-## 11. My first hands-on debugging exercise
-
-Provide a step-by-step executable runbook containing:
-
-1. Local setup.
-2. Required configuration.
-3. Breakpoints to add.
-4. Application or test startup.
-5. Triggering the SDAI flow.
-6. Observing the execution ID.
-7. Verifying initial database records.
-8. Debugging the first state.
-9. Observing the next state transition.
-10. Simulating an external event.
-11. Resuming the waiting state.
-12. Verifying the final business outcome.
-
-Include expected observations at every step.
-
-## Constraints
-
-- Focus only on SDAI_CREATE and its related shared framework components.
-- Reuse previously generated state machine understanding documents where available.
-- Base all findings on actual source code and existing configurations.
-- Provide concrete class names, method names, file paths and line numbers.
-- Clearly distinguish verified behavior from assumptions.
-- Do not modify existing application code or configuration.
-- Do not invoke production endpoints, expose credentials or execute real financial operations.
-- Do not directly modify state machine database statuses.
-- Identify any blockers preventing complete local execution.
-- Generate one comprehensive Markdown document with flow diagrams, relevant code snippets, SQL queries and practical debugging instructions.
-- Keep the investigation focused to minimize unnecessary token consumption.
+The objective is to understand what already exists before deciding what needs to be built.
