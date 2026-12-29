@@ -1,210 +1,252 @@
-Act as a Senior Java Solution Architect and perform a detailed, code-driven analysis of the existing RDS file processing implementation within the available workspace.
+Act as a Senior Java Engineer, Solution Architect and enterprise
+application code reviewer.
 
-## 1. Objective
+Perform a comprehensive code review of all the changes we have
+implemented so far, considering the existing requirements,
+application architecture and coding conventions.
 
-We are planning to implement ETP Redemption / A2A Transfer processing within the Money Movement application using the existing FDAS State Machine framework.
+Review the changes against the following criteria:
 
-Before introducing new database tables, repositories, state machine configurations, orchestration components or processing services, we want to identify and reuse existing implementations wherever possible.
+1. SOLID Principles and Design
+- Strict adherence to applicable SOLID principles.
+- Separation of concerns and appropriate layer responsibilities.
+- Loose coupling, high cohesion and maintainability.
+- Appropriate use of design patterns without overengineering.
 
-Our current hypothesis is that RDS already implements a similar file-driven processing lifecycle using SFTP, whereas ETP Redemption will receive files through S3 object creation notifications and SNS-based event processing.
+2. Code Reusability
+- Reuse existing services, repositories, utilities and components
+  wherever appropriate.
+- Identify duplicate logic and unnecessary new implementations.
+- Adherence to DRY, KISS and YAGNI principles.
 
-Validate this hypothesis against the actual source code. Do not assume it is correct.
+3. Backward Compatibility and Regression
+- Ensure no existing functionality is broken or unintentionally
+  modified.
+- Thoroughly review modified existing APIs, methods, DTOs,
+  services and repositories.
+- Trace their existing callers and assess the impact of changes.
+- Verify backward compatibility of API contracts and existing
+  business behaviour.
+- Ensure changes are isolated to the intended functionality
+  wherever possible.
 
-## 2. Analyze the existing RDS end-to-end flow
+4. Performance and Scalability
+- Database query efficiency, N+1 queries and unnecessary calls.
+- Pagination, sorting and large dataset handling.
+- Memory utilization and redundant processing.
+- Transaction management and concurrency.
+- Unnecessary external API calls.
 
-Identify and explain:
+5. Security
+- Authentication and authorization.
+- Account-level access control and data isolation.
+- Input validation, SQL injection and IDOR vulnerabilities.
+- Sensitive data exposure and secure logging.
 
-- What triggers the RDS process: scheduler, SFTP polling, API, notification or another mechanism?
-- How does RDS identify and retrieve incoming files?
-- How are files parsed and validated?
-- How are duplicate files detected?
-- Is file information persisted before processing?
-- Are individual file records staged into database tables?
-- How are staged records picked up for processing?
-- Are records processed sequentially, concurrently or in batches?
-- How does the process handle invalid files and invalid records?
-- How are failed records retried?
-- How does processing resume after application restart?
-- How is overall file processing status determined?
-- Is there a final consolidation or reconciliation process?
+6. Error Handling and Resilience
+- Null handling, edge cases and exception handling.
+- Appropriate HTTP status codes and error responses.
+- Consistency with existing exception-handling mechanisms.
+- Graceful handling of database and integration failures.
 
-Provide an end-to-end Mermaid flow diagram showing the actual execution path.
+7. Code Quality and Readability
+- Naming conventions and Java best practices.
+- Method complexity and class responsibilities.
+- Consistency with existing application coding conventions.
+- Unnecessary code, hardcoded values and unused imports.
+- Appropriate Spring annotations and dependency injection.
 
-## 3. Analyze existing database tables
+8. Logging, Observability and Traceability
+- Appropriate logging levels and meaningful log messages.
+- Request and correlation ID propagation where applicable.
+- Sufficient information for troubleshooting failures.
+- No sensitive information in logs.
 
-This is a critical part of the investigation.
+9. Testing
+- Assess existing and newly introduced test coverage.
+- Identify missing positive, negative, edge case, security
+  and regression test scenarios.
+- Ensure modified shared functionality is adequately tested.
 
-Identify all database tables used by RDS for:
+Review not only the changed code but also its dependent
+components and existing consumers wherever necessary.
 
-- File metadata and tracking.
-- File processing status.
-- Individual instruction or record staging.
-- Transaction processing.
-- State machine execution.
-- State machine process data.
-- Execution history and audit.
-- Error handling and retries.
-- Consolidation and reconciliation.
+Provide the complete review findings DIRECTLY IN CHAT.
 
-For each table, provide:
+For every finding, provide:
+- Severity: Critical, High, Medium or Low.
+- File, class, method and line number.
+- Existing code and identified issue.
+- Reason and potential impact.
+- Recommended correction with a code example where appropriate.
 
-| Table name | Purpose | Key columns | Primary key | Relationships | Associated entity/repository | Reusability for ETP Redemption |
+Finally, provide:
+- Overall code quality and SOLID compliance assessment.
+- Backward compatibility and regression risk assessment.
+- Consolidated list of must-fix issues.
+- Recommended improvements.
+- Missing test scenarios.
+- Final merge-readiness recommendation.
 
-Inspect database migration scripts, DDL, entity classes, DAO implementations, repositories and actual query usage.
+Only report meaningful, evidence-based findings. Avoid generic
+recommendations, unnecessary refactoring and speculative issues.
 
-Determine whether these tables are:
+Do not create any documentation or Markdown files.
+Do not modify any source code.
+I will review the findings and implement the necessary corrections.
 
-- Generic and reusable across multiple business workflows.
-- Specifically coupled to RDS.
-- Extensible through additional process types or identifiers.
-- Suitable for storing ETP Redemption transfer instructions.
 
-Provide an ER diagram showing the actual table relationships.
+---Front end prompt----------------
 
-Do not propose new tables until the existing tables have been fully assessed.
+Act as a Senior Frontend Engineer, UI Architect and enterprise
+application code reviewer.
 
-## 4. Analyze state machine orchestration
+Perform a comprehensive code review of all the UI changes we
+have implemented so far, considering the existing requirements,
+frontend architecture, application behaviour and coding conventions.
 
-Determine whether RDS uses the FDAS State Machine framework.
+Review the changes against the following criteria:
 
-If yes, explain:
+1. SOLID Principles and Architecture
+- Adherence to applicable SOLID principles.
+- Separation of presentation, business logic and API communication.
+- Appropriate component and service responsibilities.
+- Loose coupling, modularity and maintainability.
+- Appropriate state management and lifecycle handling.
 
-- How the state machine is initiated.
-- Whether execution occurs per file, per record or per batch.
-- Existing state machine configurations and state definitions.
-- State machine execution identifiers and correlation mechanisms.
-- The process data or context associated with each execution.
-- How transitions are defined.
-- How failures and retries are handled.
-- How long-running executions are suspended and resumed.
-- Whether parent–child state machines or equivalent orchestration mechanisms exist.
-- Whether a parent execution waits for individual record-level executions.
-- How child execution results are consolidated.
+2. Code and Component Reusability
+- Reuse existing components, services, models and utilities.
+- Identify duplicate templates, business logic and styles.
+- Reuse existing tables, pagination, sorting, filtering,
+  loading indicators and error-handling mechanisms.
+- Avoid unnecessary new components or abstractions.
+- Adherence to DRY, KISS and YAGNI principles.
 
-Provide the actual state transition diagram and relevant source code references.
+3. Backward Compatibility and Regression
+- Ensure existing pages, tabs, navigation and functionality
+  remain unaffected.
+- Thoroughly review modified existing components, methods,
+  services and shared utilities.
+- Trace existing usages and assess regression risks.
+- Ensure shared component modifications do not impact other pages.
+- Verify that changes are isolated to the intended functionality.
 
-If RDS does not use the state machine framework, explain its actual orchestration mechanism and assess its potential reusability.
+4. Functional Correctness
+- Correct account-level user listing.
+- Correct data refresh when switching accounts or tabs.
+- No stale data or cross-account data leakage.
+- Correct pagination, sorting and filtering behaviour.
+- Consistent loading, empty and error states.
 
-## 5. Identify reusable technical components
+5. API Integration
+- Correct endpoint, HTTP method and request parameters.
+- Proper request and response data models.
+- Strong typing and appropriate null handling.
+- Compatibility with the known backend API contract.
+- Reuse of existing API services and HTTP interceptors.
+- Consistent API error handling.
+- Clearly identify any backend contract assumptions that
+  cannot be verified from this workspace.
 
-Identify existing implementations of:
+6. Performance
+- Unnecessary or duplicate API calls.
+- Unnecessary component rendering.
+- Efficient handling of large user lists.
+- Memory leaks and unmanaged subscriptions.
+- Appropriate request cancellation and asynchronous handling.
+- Race conditions when switching accounts or tabs rapidly.
+- Appropriate use of lazy loading where applicable.
 
-- File ingestion services.
-- File parsers and validators.
-- File metadata services.
-- Record staging services.
-- Entities, DAOs and repositories.
-- State machine initiation services.
-- Record-processing workers.
-- Event publishers and consumers.
-- Retry and recovery mechanisms.
-- Work item and incident integrations.
-- Audit and logging components.
-- File completion and consolidation services.
+7. Security
+- Authentication and authorization handling.
+- Account-level data isolation.
+- XSS vulnerabilities and unsafe HTML rendering.
+- Sensitive data exposure through logs or browser storage.
+- Compliance with existing application security mechanisms.
+- Ensure UI permission checks are not treated as a replacement
+  for backend authorization.
 
-Classify each component as:
+8. Error Handling and User Experience
+- Proper loading, success, empty and failure states.
+- Network and backend error handling.
+- Null, undefined and unexpected response handling.
+- Correct cleanup of loading indicators.
+- Consistency with existing user experience patterns.
 
-- REUSE AS IS
-- REUSE WITH CONFIGURATION
-- EXTEND EXISTING IMPLEMENTATION
-- NEW IMPLEMENTATION REQUIRED
-- NOT APPLICABLE
+9. Code Quality and Readability
+- Project-specific coding and naming conventions.
+- Meaningful components, functions and variable names.
+- Maintainable templates and styles.
+- Method complexity and unnecessary nesting.
+- Hardcoded values, unused imports and dead code.
+- Appropriate framework and TypeScript best practices.
 
-Explain the justification for each classification.
+10. UI Consistency and Accessibility
+- Consistency with existing application look and feel.
+- Responsive behaviour.
+- Keyboard navigation and accessible controls.
+- Consistent tab and table behaviour.
+- No unintended global styling changes.
 
-## 6. Compare RDS and ETP Redemption
+11. Logging and Traceability
+- Appropriate error logging and diagnostic information.
+- Request and correlation ID handling where applicable.
+- No sensitive information in browser logs.
+- Consistency with existing telemetry mechanisms.
 
-The proposed ETP Redemption flow is:
+12. Testing
+- Assess component, service and integration test coverage.
+- Identify missing positive, negative, edge case and
+  regression scenarios.
+- Verify account switching, tab switching and API failure scenarios.
+- Ensure modified shared components are adequately tested.
 
-1. Receive S3 object creation notification.
-2. Retrieve the settlement file from S3.
-3. Parse and validate the file.
-4. Create a work item for an invalid file.
-5. Persist valid transfer instructions.
-6. Initiate record-level transfer processing.
-7. Validate source and destination account eligibility.
-8. Validate asset eligibility.
-9. Validate account restrictions.
-10. Determine trading destination.
-11. Reduce ES trading balance where applicable.
-12. Initiate A2A processing through Sagas.
-13. Await completion or unwind request.
-14. Complete or compensate the transaction.
-15. Consolidate transfer outcomes at file level.
+Review not only the changed code but also dependent components
+and existing usages wherever necessary.
 
-Prepare a gap analysis:
+Provide the complete review findings DIRECTLY IN CHAT.
 
-| Processing capability | Existing RDS implementation | ETP requirement | Existing component to reuse | Required changes |
+For every finding, provide:
+- Severity: Critical, High, Medium or Low.
+- File, component, function and line number.
+- Existing code and identified issue.
+- Reason and potential impact.
+- Recommended correction with a code example where appropriate.
 
-Pay particular attention to whether the SFTP ingestion mechanism can be replaced or extended with an S3 ingestion mechanism while retaining the existing downstream processing pipeline.
+Finally, provide:
+- Overall code quality and SOLID compliance assessment.
+- Backward compatibility and regression risk assessment.
+- Consolidated list of must-fix issues.
+- Recommended improvements.
+- Missing test scenarios.
+- Final merge-readiness recommendation.
 
-Do not assume that RDS business-specific validation or processing logic can be directly reused.
+Only report meaningful, evidence-based findings. Avoid generic
+recommendations, unnecessary refactoring and speculative issues.
 
-## 7. Evaluate architectural options
+Do not create any documentation or Markdown files.
+Do not modify any source code.
+I will review the findings and implement the necessary corrections.
 
-Based on the actual findings, evaluate:
 
-- Option A: Reuse the existing RDS file processing and orchestration architecture.
-- Option B: Extend existing orchestration with new ETP-specific states.
-- Option C: Introduce parent and child state machine definitions while reusing existing persistence and services.
-- Option D: Introduce new components only where no suitable implementation exists.
+-------final reveiw prompt---------
 
-Recommend the option that minimizes unnecessary duplication, preserves separation of business responsibilities and avoids breaking the existing RDS flow.
+Perform a final code review of the updated implementation against
+the previous review findings.
 
-## 8. Source code evidence
+Verify that:
 
-Every important finding must include:
+- All identified critical and high-severity issues are resolved.
+- The corrections have not introduced new issues.
+- SOLID principles and existing architectural conventions are followed.
+- No existing functionality or API contracts have been broken.
+- Performance, security and error handling are satisfactory.
+- Relevant regression and edge cases are covered.
 
-- Module name.
-- Source file path.
-- Class name.
-- Method name.
-- Relevant line numbers, wherever possible.
-- Short explanation of the implementation.
+Run relevant local tests, compilation and linting checks where feasible.
+Clearly distinguish verified results from unverified assumptions.
 
-Trace actual method invocations and usages. Do not rely solely on class names or documentation.
+Provide a concise summary in chat showing resolved issues,
+remaining issues, newly identified issues and final PR readiness.
 
-Clearly distinguish:
-
-- Confirmed from source code.
-- Inferred from implementation.
-- Requires further clarification.
-- Not found in the available workspace.
-
-## 9. Expected deliverable
-
-Generate a consolidated Markdown document named:
-
-`RDS_Existing_Implementation_and_ETP_Reuse_Assessment.md`
-
-Include:
-
-1. Executive summary.
-2. RDS business and technical overview.
-3. End-to-end execution flow.
-4. File ingestion and processing walkthrough.
-5. Database tables and ER diagram.
-6. State machine configuration and orchestration analysis.
-7. Reusable component inventory.
-8. RDS versus ETP Redemption gap analysis.
-9. Recommended architecture.
-10. Components that can be reused.
-11. Components requiring modification.
-12. Components requiring new development.
-13. Open questions and dependencies.
-14. Source code reference index.
-
-Use Mermaid diagrams wherever they improve understanding.
-
-## 10. Execution constraints
-
-- Perform a focused, read-only investigation.
-- Do not modify existing application code.
-- Do not create database migrations.
-- Do not implement the ETP flow yet.
-- Avoid repeatedly scanning unrelated modules.
-- Begin with RDS entry points and follow their dependencies.
-- Reuse existing documentation where it is verified against the source.
-- Optimize the investigation to minimize Copilot premium request consumption.
-
-The objective is to understand what already exists before deciding what needs to be built.
+Do not modify any source code or generate documentation files.
